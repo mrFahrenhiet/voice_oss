@@ -1,0 +1,50 @@
+{
+  "platform": {
+    "arch": "arm64",
+    "os": "linux (docker dev container)"
+  },
+  "tools": [
+    {
+      "available": true,
+      "command": "python3",
+      "id": "python3",
+      "path": "/usr/local/bin/python3",
+      "version": "Python 3.11"
+    },
+    {
+      "available": true,
+      "command": "uv",
+      "id": "uv",
+      "path": "/bin/uv",
+      "version": "uv (Container Binary)"
+    },
+    {
+      "available": true,
+      "command": "ffmpeg",
+      "id": "ffmpeg",
+      "path": "/usr/bin/ffmpeg",
+      "version": "ffmpeg (Container)"
+    },
+    {
+      "available": true,
+      "command": "docker",
+      "id": "docker",
+      "path": "/Users/shreyanshgupta/.rd/bin/docker",
+      "version": "Docker 29.1.4-rd"
+    },
+    {
+      "available": true,
+      "command": "poetry",
+      "id": "poetry",
+      "path": "/usr/local/bin/poetry",
+      "version": "poetry (Container)"
+    },
+    {
+      "available": true,
+      "command": "git",
+      "id": "git",
+      "path": "/usr/bin/git",
+      "version": "git"
+    }
+  ]
+}

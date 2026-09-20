@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Master Voice AI Infrastructure &amp; Build Mini-LiveKit (6 Months)</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f3;
+      --panel: #ffffff;
+      --text: #242424;
+      --muted: #64665f;
+      --line: #d9dbd2;
+      --active: #1f6f5b;
+      --passed: #2367a0;
+      --pending: #7a6118;
+      --failed: #a23d3d;
+      --blocked: #714aa0;
+      --code: #eceee7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+
+    main {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 32px 0 56px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+    }
+
+    h1, h2, h3, h4 {
+      line-height: 1.18;
+      margin: 0;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      font-size: 34px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    h3 {
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    h4 {
+      font-size: 15px;
+    }
+
+    p {
+      margin: 6px 0 0;
+    }
+
+    a {
+      color: var(--active);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    code {
+      background: var(--code);
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.94em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .muted, .meta {
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .panel, .stage, .challenge {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .facts {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .fact {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+    }
+
+    .fact:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      color: var(--pending);
+      white-space: nowrap;
+    }
+
+    .badge-active, .badge-available {
+      color: var(--active);
+    }
+
+    .badge-passed {
+      color: var(--passed);
+    }
+
+    .badge-failed, .badge-missing {
+      color: var(--failed);
+    }
+
+    .badge-blocked {
+      color: var(--blocked);
+    }
+
+    .stages {
+      display: grid;
+      gap: 16px;
+    }
+
+    .stage-head, .challenge-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .challenge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 760px) {
+      main {
+        width: min(100% - 24px, 1120px);
+        padding-top: 20px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .grid, .challenge-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-head, .challenge-head, .fact {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Learn By Doing</h1>
+      <p class="muted">Master Voice AI Infrastructure &amp; Build Mini-LiveKit (6 Months)</p>
+    </header>
+
+    <section class="grid" aria-label="Current learning state">
+      <article class="panel">
+        <h2>Current challenge</h2><span class="badge badge-active">active</span><h3>ICE Candidate Gathering &amp; Connectivity State Machine</h3><p>Path: <a href="../stage-01/challenge-02-ice-controller/README.md"><code>stage-01/challenge-02-ice-controller</code></a></p><p>Validation: <code>python3 stage-01/challenge-02-ice-controller/test_ice_controller.py</code></p><p class="muted">Last result: Validation pending.</p>
+      </article>
+      <article class="panel">
+        <h2>Progress</h2>
+        <div class="facts">
+          <div class="fact"><span>Level</span><strong>intermediate</strong></div>
+          <div class="fact"><span>Platform</span><strong>linux (docker dev container) arm64</strong></div>
+          <div class="fact"><span>Stages</span><strong>6</strong></div>
+          <div class="fact"><span>Challenges</span><strong>1 / 4 passed</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Environment">
+      <h2>Environment</h2>
+      <table>
+        <thead>
+          <tr><th>Tool</th><th>Status</th><th>Version</th><th>Path</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>python3</td><td><span class="badge badge-available">available</span></td><td>Python 3.11</td><td><code>/usr/local/bin/python3</code></td></tr>
+<tr><td>uv</td><td><span class="badge badge-available">available</span></td><td>uv (Container Binary)</td><td><code>/bin/uv</code></td></tr>
+<tr><td>ffmpeg</td><td><span class="badge badge-available">available</span></td><td>ffmpeg (Container)</td><td><code>/usr/bin/ffmpeg</code></td></tr>
+<tr><td>docker</td><td><span class="badge badge-available">available</span></td><td>Docker 29.1.4-rd</td><td><code>/Users/shreyanshgupta/.rd/bin/docker</code></td></tr>
+<tr><td>poetry</td><td><span class="badge badge-available">available</span></td><td>poetry (Container)</td><td><code>/usr/local/bin/poetry</code></td></tr>
+<tr><td>git</td><td><span class="badge badge-available">available</span></td><td>git</td><td><code>/usr/bin/git</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-label="Roadmap" style="margin-top: 24px;">
+      <h2>Roadmap</h2>
+      <div class="stages">
+        <section class="stage"><div class="stage-head"><div><h3>stage-01: Real-Time Audio Transport &amp; WebRTC Internals</h3><p>Master WebRTC connection lifecycle (ICE/STUN/TURN, SDP negotiation), RTP packetization, Opus framing, jitter buffer dynamics, and WebRTC vs WebSockets latency trade-offs.</p></div><span class="badge badge-pending">pending</span></div><p class="muted">Completion: Pass all generated stage-01 unit and integration tests for SDP handling, ICE state transitions, and RTP jitter buffer playout.</p><div class="challenge-grid"><article class="challenge"><div class="challenge-head"><h4>SDP Offer/Answer &amp; Codec Negotiation Parser</h4><span class="badge badge-passed">passed</span></div><p class="meta">ID: <code>stage-01-challenge-01</code></p><p>Parse SDP media sections, filter unsupported payload types (Opus vs PCM), and construct valid SDP answers.</p><p>Path: <a href="../stage-01/challenge-01-sdp-negotiator/README.md"><code>stage-01/challenge-01-sdp-negotiator</code></a></p></article>
+<article class="challenge"><div class="challenge-head"><h4>ICE Candidate Gathering &amp; Connectivity State Machine</h4><span class="badge badge-active">active</span></div><p class="meta">ID: <code>stage-01-challenge-02</code></p><p>Simulate STUN binding requests, candidate pair priority scoring, and ICE check state progression.</p><p>Path: <a href="../stage-01/challenge-02-ice-controller/README.md"><code>stage-01/challenge-02-ice-controller</code></a></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Opus RTP Packetizer &amp; Adaptive Jitter Buffer</h4><span class="badge badge-pending">pending</span></div><p class="meta">ID: <code>stage-01-challenge-03</code></p><p>Depacketize RTP streams, detect lost/out-of-order packets, calculate inter-arrival jitter, and buffer audio chunks for playout.</p><p>Path: <a href="../stage-01/challenge-03-rtp-jitter-buffer/README.md"><code>stage-01/challenge-03-rtp-jitter-buffer</code></a></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Minimal WebRTC Audio Echo Server</h4><span class="badge badge-pending">pending</span></div><p class="meta">ID: <code>stage-01-challenge-04</code></p><p>Combine SDP negotiation, ICE candidate connectivity, and the RTP jitter buffer into a functioning WebRTC audio echo server.</p><p>Path: <a href="../stage-01/challenge-04-webrtc-echo-server/README.md"><code>stage-01/challenge-04-webrtc-echo-server</code></a></p></article></div></section>
+<section class="stage"><div class="stage-head"><div><h3>stage-02: Streaming Speech-to-Text &amp; Acoustic Turn Detection</h3><p>Build ultra-low-latency streaming transcription and voice activity detection using Faster-Whisper, Silero VAD, and NeMo Parakeet.</p></div><span class="badge badge-pending">pending</span></div><p class="muted">Completion: Pass all stage-02 tests verifying chunked audio VAD classification, streaming STT sliding window, and RTF benchmarking harness.</p><div class="challenge-grid"><article class="challenge"><div class="challenge-head"><h4>Silero VAD Frame Classifier &amp; Chunk Segmenter</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-02-challenge-01</code></p><p>Feed continuous 16kHz 20ms PCM audio frames into Silero VAD, emit start-of-speech and end-of-speech events with hysteresis.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Streaming Faster-Whisper with Sliding Context Window</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-02-challenge-02</code></p><p>Stream audio chunks to CTranslate2 Faster-Whisper model, maintaining prompt context and low latency.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>STT Benchmark Harness: Parakeet CTC/RNN-T vs Whisper</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-02-challenge-03</code></p><p>Build automated benchmarking measuring Real-Time Factor (RTF), Word Error Rate (WER), and GPU/CPU memory footprint.</p><p>Path: <span class="muted">Path pending</span></p></article></div></section>
+<section class="stage"><div class="stage-head"><div><h3>stage-03: LLM Inference Engineering, Serving &amp; Quantization</h3><p>Master LLM serving architectures, KV cache management, PagedAttention algorithms, and quantization formats (AWQ, GPTQ, GGUF) for conversational voice agents.</p></div><span class="badge badge-pending">pending</span></div><p class="muted">Completion: Pass stage-03 tests verifying simulated PagedAttention block table mapping, streaming token latency profiling, and quantization evaluation.</p><div class="challenge-grid"><article class="challenge"><div class="challenge-head"><h4>PagedAttention &amp; KV Cache Memory Allocator</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-03-challenge-01</code></p><p>Implement the core block-table virtual memory allocation algorithm of PagedAttention from scratch.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>vLLM / SGLang Streaming Client &amp; TTFT Profiler</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-03-challenge-02</code></p><p>Build high-concurrency async streaming client with precise metrics: Time to First Token (TTFT) and Inter-Token Latency (ITL).</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Quantization Benchmark Matrix (AWQ vs GPTQ vs GGUF)</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-03-challenge-03</code></p><p>Quantize and benchmark an open-source model (e.g. Llama-3-8B / Qwen-2.5-7B) comparing FP16, INT8, and INT4 (AWQ/GGUF).</p><p>Path: <span class="muted">Path pending</span></p></article></div></section>
+<section class="stage"><div class="stage-head"><div><h3>stage-04: Streaming Text-to-Speech &amp; Conversational Interruption (Barge-in)</h3><p>Implement real-time neural TTS generation (Piper, Kokoro) with chunked audio streaming, sentence splitting, semantic turn detection, and barge-in cancellation.</p></div><span class="badge badge-pending">pending</span></div><p class="muted">Completion: Pass stage-04 tests validating sentence boundary chunking, raw PCM streaming, and instant cancellation state machine under barge-in.</p><div class="challenge-grid"><article class="challenge"><div class="challenge-head"><h4>Sentence &amp; Clause Boundary Streamer</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-04-challenge-01</code></p><p>Stream tokens from LLM and detect natural prosodic sentence/clause boundaries for incremental TTS dispatch.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Streaming Kokoro / Piper Neural Audio Synthesizer</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-04-challenge-02</code></p><p>Feed split text chunks to Piper/Kokoro ONNX runtime and yield raw 24kHz/48kHz audio chunks asynchronously.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Barge-in Interruption &amp; Cancellation Controller</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-04-challenge-03</code></p><p>Build the central state machine handling user interruption: abort LLM generation, clear audio playout queue, and transition states.</p><p>Path: <span class="muted">Path pending</span></p></article></div></section>
+<section class="stage"><div class="stage-head"><div><h3>stage-05: Mini-LiveKit Core Engine &amp; Worker Architecture</h3><p>Build a custom voice agent platform mimicking LiveKit&#x27;s architecture: WebRTC room gateway, media worker dispatch, and audio track routing.</p></div><span class="badge badge-pending">pending</span></div><p class="muted">Completion: Pass stage-05 integration tests connecting a WebRTC client peer to the agent worker with full duplex audio.</p><div class="challenge-grid"><article class="challenge"><div class="challenge-head"><h4>Room Signaling Gateway &amp; Agent Worker Dispatcher</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-05-challenge-01</code></p><p>Implement a WebSocket signaling server coordinating rooms, peers, track publishing events, and worker job assignment.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>WebRTC Voice Worker Peer (aiortc / Pion)</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-05-challenge-02</code></p><p>Build the media worker process that joins the WebRTC session, ingests microphone RTP frames, and emits synthesized audio frames.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Full-Duplex Voice Loop Integration</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-05-challenge-03</code></p><p>Wire VAD + STT + LLM + TTS + Barge-in into the WebRTC agent worker, achieving sub-600ms voice-to-voice latency.</p><p>Path: <span class="muted">Path pending</span></p></article></div></section>
+<section class="stage"><div class="stage-head"><div><h3>stage-06: Production Engineering, Kubernetes, Observability &amp; Hardening</h3><p>Deploy the complete voice AI platform on Kubernetes, configure Coturn for enterprise NAT traversal, instrument tracing, and load test concurrency.</p></div><span class="badge badge-pending">pending</span></div><p class="muted">Completion: Pass stage-06 tests for Coturn connectivity, Prometheus latency metrics collection, and multi-session load resilience.</p><div class="challenge-grid"><article class="challenge"><div class="challenge-head"><h4>Self-Hosted Coturn &amp; Kubernetes Manifests</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-06-challenge-01</code></p><p>Configure and deploy Coturn STUN/TURN with public IP allocation and K8s deployment manifests for worker pods.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Prometheus &amp; OpenTelemetry Audio Pipeline Tracing</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-06-challenge-02</code></p><p>Emit distributed trace spans for every conversational turn: VAD end -&gt; STT final -&gt; LLM TTFT -&gt; TTS TTFA -&gt; WebRTC packet out.</p><p>Path: <span class="muted">Path pending</span></p></article>
+<article class="challenge"><div class="challenge-head"><h4>Headless Concurrent Voice Load Simulator</h4><span class="badge badge-planned">planned</span></div><p class="meta">ID: <code>stage-06-challenge-03</code></p><p>Build an automated load testing script that simulates 10-50 simultaneous WebRTC voice callers with synthetic speech.</p><p>Path: <span class="muted">Path pending</span></p></article></div></section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

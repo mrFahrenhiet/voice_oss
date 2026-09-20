@@ -1,0 +1,16 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: dockerfile
+    container_name: voice_oss_dev
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    command: sleep infinity
+    ports:
+      - "8000:8000"                     # HTTP / WebSocket signaling
+      - "7880:7880"                     # Mini-LiveKit gateway
+      - "50000-50020:50000-50020/udp"   # WebRTC media RTP/RTCP UDP ports
+    environment:
+      - PYTHONUNBUFFERED=1

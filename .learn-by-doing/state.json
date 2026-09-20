@@ -1,0 +1,315 @@
+{
+  "created_at": "2026-09-06T23:12:24+09:00",
+  "environment": {
+    "platform": {
+      "arch": "arm64",
+      "os": "linux (docker dev container)"
+    },
+    "tools": [
+      {
+        "available": true,
+        "command": "python3",
+        "id": "python3",
+        "path": "/usr/local/bin/python3",
+        "version": "Python 3.11"
+      },
+      {
+        "available": true,
+        "command": "uv",
+        "id": "uv",
+        "path": "/bin/uv",
+        "version": "uv (Container Binary)"
+      },
+      {
+        "available": true,
+        "command": "ffmpeg",
+        "id": "ffmpeg",
+        "path": "/usr/bin/ffmpeg",
+        "version": "ffmpeg (Container)"
+      },
+      {
+        "available": true,
+        "command": "docker",
+        "id": "docker",
+        "path": "/Users/shreyanshgupta/.rd/bin/docker",
+        "version": "Docker 29.1.4-rd"
+      },
+      {
+        "available": true,
+        "command": "poetry",
+        "id": "poetry",
+        "path": "/usr/local/bin/poetry",
+        "version": "poetry (Container)"
+      },
+      {
+        "available": true,
+        "command": "git",
+        "id": "git",
+        "path": "/usr/bin/git",
+        "version": "git"
+      }
+    ]
+  },
+  "goal": "Master Voice AI Infrastructure & Build Mini-LiveKit (6 Months)",
+  "level": "intermediate",
+  "roadmap": {
+    "stages": [
+      {
+        "completion_criteria": "Pass all generated stage-01 unit and integration tests for SDP handling, ICE state transitions, and RTP jitter buffer playout.",
+        "id": "stage-01",
+        "objective": "Master WebRTC connection lifecycle (ICE/STUN/TURN, SDP negotiation), RTP packetization, Opus framing, jitter buffer dynamics, and WebRTC vs WebSockets latency trade-offs.",
+        "planned_challenges": [
+          {
+            "expected_outcome": "A robust SDP parser/negotiator passing RFC 8866 codec filter tests.",
+            "id": "stage-01-challenge-01",
+            "objective": "Parse SDP media sections, filter unsupported payload types (Opus vs PCM), and construct valid SDP answers.",
+            "project_shape": "Python package with pytest suite covering RFC 8866 negotiation edge cases",
+            "title": "SDP Offer/Answer & Codec Negotiation Parser"
+          },
+          {
+            "expected_outcome": "An ICE candidate pairing and connectivity verification state machine.",
+            "id": "stage-01-challenge-02",
+            "objective": "Simulate STUN binding requests, candidate pair priority scoring, and ICE check state progression.",
+            "project_shape": "Async state machine with simulated STUN network socket test suite",
+            "title": "ICE Candidate Gathering & Connectivity State Machine"
+          },
+          {
+            "expected_outcome": "A jitter buffer implementation handling reordering, packet loss, and timing drift.",
+            "id": "stage-01-challenge-03",
+            "objective": "Depacketize RTP streams, detect lost/out-of-order packets, calculate inter-arrival jitter, and buffer audio chunks for playout.",
+            "project_shape": "Audio frame buffer with synthetic packet loss/jitter simulator tests",
+            "title": "Opus RTP Packetizer & Adaptive Jitter Buffer"
+          },
+          {
+            "expected_outcome": "A runnable WebRTC server responding to STUN checks, buffering incoming RTP audio, and echoing it back with an interactive browser client.",
+            "id": "stage-01-challenge-04",
+            "objective": "Combine SDP negotiation, ICE candidate connectivity, and the RTP jitter buffer into a functioning WebRTC audio echo server.",
+            "project_shape": "Async UDP media server with simulated WebRTC client tests and HTML5 browser mic test UI",
+            "title": "Minimal WebRTC Audio Echo Server"
+          }
+        ],
+        "title": "Real-Time Audio Transport & WebRTC Internals"
+      },
+      {
+        "completion_criteria": "Pass all stage-02 tests verifying chunked audio VAD classification, streaming STT sliding window, and RTF benchmarking harness.",
+        "id": "stage-02",
+        "objective": "Build ultra-low-latency streaming transcription and voice activity detection using Faster-Whisper, Silero VAD, and NeMo Parakeet.",
+        "planned_challenges": [
+          {
+            "expected_outcome": "A stream segmenter that emits clean speech audio buffers without clipping audio starts/ends.",
+            "id": "stage-02-challenge-01",
+            "objective": "Feed continuous 16kHz 20ms PCM audio frames into Silero VAD, emit start-of-speech and end-of-speech events with hysteresis.",
+            "project_shape": "Streaming audio processor tested with pre-recorded WAV speech/silence samples",
+            "title": "Silero VAD Frame Classifier & Chunk Segmenter"
+          },
+          {
+            "expected_outcome": "Low-latency streaming STT pipeline emitting incremental word tokens with <200ms latency.",
+            "id": "stage-02-challenge-02",
+            "objective": "Stream audio chunks to CTranslate2 Faster-Whisper model, maintaining prompt context and low latency.",
+            "project_shape": "Async generator pipeline tested against mock and local model inference",
+            "title": "Streaming Faster-Whisper with Sliding Context Window"
+          },
+          {
+            "expected_outcome": "A standardized benchmark runner reporting latency vs accuracy trade-offs.",
+            "id": "stage-02-challenge-03",
+            "objective": "Build automated benchmarking measuring Real-Time Factor (RTF), Word Error Rate (WER), and GPU/CPU memory footprint.",
+            "project_shape": "Benchmarking CLI script with statistical reporting and dataset evaluation",
+            "title": "STT Benchmark Harness: Parakeet CTC/RNN-T vs Whisper"
+          }
+        ],
+        "title": "Streaming Speech-to-Text & Acoustic Turn Detection"
+      },
+      {
+        "completion_criteria": "Pass stage-03 tests verifying simulated PagedAttention block table mapping, streaming token latency profiling, and quantization evaluation.",
+        "id": "stage-03",
+        "objective": "Master LLM serving architectures, KV cache management, PagedAttention algorithms, and quantization formats (AWQ, GPTQ, GGUF) for conversational voice agents.",
+        "planned_challenges": [
+          {
+            "expected_outcome": "A deterministic memory manager preventing KV cache fragmentation with physical block tables.",
+            "id": "stage-03-challenge-01",
+            "objective": "Implement the core block-table virtual memory allocation algorithm of PagedAttention from scratch.",
+            "project_shape": "Algorithm module tested for zero-fragmentation and block sharing across requests",
+            "title": "PagedAttention & KV Cache Memory Allocator"
+          },
+          {
+            "expected_outcome": "A low-latency client wrapper with streaming backpressure and latency metrics.",
+            "id": "stage-03-challenge-02",
+            "objective": "Build high-concurrency async streaming client with precise metrics: Time to First Token (TTFT) and Inter-Token Latency (ITL).",
+            "project_shape": "Async HTTP/SSE client with simulated vLLM server mock tests",
+            "title": "vLLM / SGLang Streaming Client & TTFT Profiler"
+          },
+          {
+            "expected_outcome": "A rigorous comparison report covering perplexity loss, VRAM savings, and generation speed on Apple Silicon & Linux GPUs.",
+            "id": "stage-03-challenge-03",
+            "objective": "Quantize and benchmark an open-source model (e.g. Llama-3-8B / Qwen-2.5-7B) comparing FP16, INT8, and INT4 (AWQ/GGUF).",
+            "project_shape": "Inference benchmark suite measuring latency, memory, and output stability",
+            "title": "Quantization Benchmark Matrix (AWQ vs GPTQ vs GGUF)"
+          }
+        ],
+        "title": "LLM Inference Engineering, Serving & Quantization"
+      },
+      {
+        "completion_criteria": "Pass stage-04 tests validating sentence boundary chunking, raw PCM streaming, and instant cancellation state machine under barge-in.",
+        "id": "stage-04",
+        "objective": "Implement real-time neural TTS generation (Piper, Kokoro) with chunked audio streaming, sentence splitting, semantic turn detection, and barge-in cancellation.",
+        "planned_challenges": [
+          {
+            "expected_outcome": "A regex/tokenizer-based stream splitter balancing TTFA (time to first audio) with prosody.",
+            "id": "stage-04-challenge-01",
+            "objective": "Stream tokens from LLM and detect natural prosodic sentence/clause boundaries for incremental TTS dispatch.",
+            "project_shape": "Streaming text buffer with tests on punctuation, abbreviations, and streaming delays",
+            "title": "Sentence & Clause Boundary Streamer"
+          },
+          {
+            "expected_outcome": "TTS engine yielding audio within 100-150ms of text input chunk availability.",
+            "id": "stage-04-challenge-02",
+            "objective": "Feed split text chunks to Piper/Kokoro ONNX runtime and yield raw 24kHz/48kHz audio chunks asynchronously.",
+            "project_shape": "Audio synthesis engine with mock/local ONNX inference test suite",
+            "title": "Streaming Kokoro / Piper Neural Audio Synthesizer"
+          },
+          {
+            "expected_outcome": "A concurrency-safe state machine responding to VAD interrupt events in <20ms.",
+            "id": "stage-04-challenge-03",
+            "objective": "Build the central state machine handling user interruption: abort LLM generation, clear audio playout queue, and transition states.",
+            "project_shape": "Async event-driven state machine with race condition and stress tests",
+            "title": "Barge-in Interruption & Cancellation Controller"
+          }
+        ],
+        "title": "Streaming Text-to-Speech & Conversational Interruption (Barge-in)"
+      },
+      {
+        "completion_criteria": "Pass stage-05 integration tests connecting a WebRTC client peer to the agent worker with full duplex audio.",
+        "id": "stage-05",
+        "objective": "Build a custom voice agent platform mimicking LiveKit's architecture: WebRTC room gateway, media worker dispatch, and audio track routing.",
+        "planned_challenges": [
+          {
+            "expected_outcome": "A room manager capable of routing WebRTC offers/answers and tracking active participant states.",
+            "id": "stage-05-challenge-01",
+            "objective": "Implement a WebSocket signaling server coordinating rooms, peers, track publishing events, and worker job assignment.",
+            "project_shape": "FastAPI/WebSocket room server with multi-client room integration tests",
+            "title": "Room Signaling Gateway & Agent Worker Dispatcher"
+          },
+          {
+            "expected_outcome": "A headless WebRTC agent worker subscribing to incoming audio and publishing synthesized audio tracks.",
+            "id": "stage-05-challenge-02",
+            "objective": "Build the media worker process that joins the WebRTC session, ingests microphone RTP frames, and emits synthesized audio frames.",
+            "project_shape": "Media peer worker with simulated peer loopback audio tests",
+            "title": "WebRTC Voice Worker Peer (aiortc / Pion)"
+          },
+          {
+            "expected_outcome": "An end-to-end operational voice agent callable via browser/terminal WebRTC client.",
+            "id": "stage-05-challenge-03",
+            "objective": "Wire VAD + STT + LLM + TTS + Barge-in into the WebRTC agent worker, achieving sub-600ms voice-to-voice latency.",
+            "project_shape": "Integrated system pipeline with end-to-end conversation test suite",
+            "title": "Full-Duplex Voice Loop Integration"
+          }
+        ],
+        "title": "Mini-LiveKit Core Engine & Worker Architecture"
+      },
+      {
+        "completion_criteria": "Pass stage-06 tests for Coturn connectivity, Prometheus latency metrics collection, and multi-session load resilience.",
+        "id": "stage-06",
+        "objective": "Deploy the complete voice AI platform on Kubernetes, configure Coturn for enterprise NAT traversal, instrument tracing, and load test concurrency.",
+        "planned_challenges": [
+          {
+            "expected_outcome": "A production-grade Helm/K8s manifest set for voice agent autoscaling and TURN relay.",
+            "id": "stage-06-challenge-01",
+            "objective": "Configure and deploy Coturn STUN/TURN with public IP allocation and K8s deployment manifests for worker pods.",
+            "project_shape": "Kubernetes manifest / Kustomize suite with dry-run validation and Coturn integration test",
+            "title": "Self-Hosted Coturn & Kubernetes Manifests"
+          },
+          {
+            "expected_outcome": "A detailed metrics exporter measuring the complete voice turnaround budget.",
+            "id": "stage-06-challenge-02",
+            "objective": "Emit distributed trace spans for every conversational turn: VAD end -> STT final -> LLM TTFT -> TTS TTFA -> WebRTC packet out.",
+            "project_shape": "Telemetry instrumentation module tested against Prometheus scraping format",
+            "title": "Prometheus & OpenTelemetry Audio Pipeline Tracing"
+          },
+          {
+            "expected_outcome": "A load tester measuring degradation curves in TTFT, packet loss, and voice latency under stress.",
+            "id": "stage-06-challenge-03",
+            "objective": "Build an automated load testing script that simulates 10-50 simultaneous WebRTC voice callers with synthetic speech.",
+            "project_shape": "Async stress test runner generating latency distribution percentiles (p50, p95, p99)",
+            "title": "Headless Concurrent Voice Load Simulator"
+          }
+        ],
+        "title": "Production Engineering, Kubernetes, Observability & Hardening"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "challenges": [
+        {
+          "id": "stage-01-challenge-01",
+          "last_result": "All 4 tests passed",
+          "path": "stage-01/challenge-01-sdp-negotiator",
+          "status": "passed",
+          "test_command": "python3 stage-01/challenge-01-sdp-negotiator/test_sdp_negotiator.py",
+          "title": "SDP Offer/Answer & Codec Negotiation Parser",
+          "updated_at": "2026-09-08T02:34:21+09:00"
+        },
+        {
+          "id": "stage-01-challenge-02",
+          "last_result": null,
+          "path": "stage-01/challenge-02-ice-controller",
+          "status": "active",
+          "test_command": "python3 stage-01/challenge-02-ice-controller/test_ice_controller.py",
+          "title": "ICE Candidate Gathering & Connectivity State Machine",
+          "updated_at": "2026-09-08T02:34:21+09:00"
+        },
+        {
+          "id": "stage-01-challenge-03",
+          "last_result": null,
+          "path": "stage-01/challenge-03-rtp-jitter-buffer",
+          "status": "pending",
+          "test_command": "python3 stage-01/challenge-03-rtp-jitter-buffer/test_jitter_buffer.py",
+          "title": "Opus RTP Packetizer & Adaptive Jitter Buffer"
+        },
+        {
+          "id": "stage-01-challenge-04",
+          "last_result": null,
+          "path": "stage-01/challenge-04-webrtc-echo-server",
+          "status": "pending",
+          "test_command": "python3 stage-01/challenge-04-webrtc-echo-server/test_echo_server.py",
+          "title": "Minimal WebRTC Audio Echo Server"
+        }
+      ],
+      "id": "stage-01",
+      "status": "pending",
+      "title": "Real-Time Audio Transport & WebRTC Internals"
+    },
+    {
+      "challenges": [],
+      "id": "stage-02",
+      "status": "pending",
+      "title": "Streaming Speech-to-Text & Acoustic Turn Detection"
+    },
+    {
+      "challenges": [],
+      "id": "stage-03",
+      "status": "pending",
+      "title": "LLM Inference Engineering, Serving & Quantization"
+    },
+    {
+      "challenges": [],
+      "id": "stage-04",
+      "status": "pending",
+      "title": "Streaming Text-to-Speech & Conversational Interruption (Barge-in)"
+    },
+    {
+      "challenges": [],
+      "id": "stage-05",
+      "status": "pending",
+      "title": "Mini-LiveKit Core Engine & Worker Architecture"
+    },
+    {
+      "challenges": [],
+      "id": "stage-06",
+      "status": "pending",
+      "title": "Production Engineering, Kubernetes, Observability & Hardening"
+    }
+  ],
+  "updated_at": "2026-09-10T01:02:41+09:00",
+  "version": 1
+}
