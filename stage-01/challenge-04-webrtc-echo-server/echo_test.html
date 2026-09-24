@@ -2,40 +2,94 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>WebRTC Audio Echo Test</title>
+  <title>WebRTC Audio Echo Test (STUN &amp; TURN)</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 650px; margin: 40px auto; padding: 20px; line-height: 1.5; color: #1e293b; }
-    h1 { font-size: 1.6rem; color: #0f172a; margin-bottom: 8px; }
-    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin: 16px 0; }
-    button { background: #0284c7; color: white; border: none; border-radius: 6px; padding: 10px 18px; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 700px; margin: 30px auto; padding: 20px; line-height: 1.5; color: #1e293b; background: #f1f5f9; }
+    h1 { font-size: 1.6rem; color: #0f172a; margin-bottom: 6px; }
+    .subtitle { color: #64748b; font-size: 0.95rem; margin-top: 0; }
+    .card { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .row { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
+    label { font-size: 0.9rem; font-weight: 600; color: #334155; }
+    input[type="text"], input[type="password"] { border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 0.88rem; width: 100%; box-sizing: border-box; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #334155; cursor: pointer; }
+    button { background: #0284c7; color: white; border: none; border-radius: 6px; padding: 10px 20px; font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: background 0.15s; }
     button:hover { background: #0369a1; }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
-    .status { margin-top: 12px; font-weight: 500; }
-    .status.connected { color: #16a34a; }
-    .status.disconnected { color: #dc2626; }
-    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; font-size: 0.82rem; overflow-x: auto; max-height: 220px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge-disconnected { background: #fee2e2; color: #b91c1c; }
+    .badge-connecting { background: #fef3c7; color: #d97706; }
+    .badge-connected { background: #dcfce7; color: #15803d; }
+    .status-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; font-size: 0.88rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; font-size: 0.8rem; overflow-x: auto; max-height: 240px; font-family: ui-monospace, Menlo, Consolas, monospace; }
   </style>
 </head>
 <body>
   <h1>🎤 WebRTC Audio Echo Test</h1>
-  <p>Test your custom Python WebRTC Audio Echo Server with real microphone audio.</p>
+  <p class="subtitle">Full-duplex media loopback with configurable STUN &amp; TURN NAT Traversal</p>
 
+  <!-- ICE Configuration Panel -->
   <div class="card">
-    <button id="startBtn">Start Audio Echo</button>
-    <button id="stopBtn" disabled>Stop</button>
-    <div id="status" class="status disconnected">Status: Disconnected</div>
+    <h3 style="margin-top:0;">1. NAT Traversal &amp; ICE Configuration</h3>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div>
+        <label>STUN Server URL</label>
+        <input type="text" id="stunUrl" value="stun:stun.l.google.com:19302">
+      </div>
+      <div>
+        <label>TURN Server URL (Coturn)</label>
+        <input type="text" id="turnUrl" value="turn:localhost:3478">
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px;">
+      <div>
+        <label>TURN Username</label>
+        <input type="text" id="turnUser" value="voice_user">
+      </div>
+      <div>
+        <label>TURN Password</label>
+        <input type="password" id="turnPass" value="voice_password">
+      </div>
+    </div>
+    <div style="margin-top: 14px;">
+      <label class="checkbox-row">
+        <input type="checkbox" id="forceTurn">
+        <span><strong>Force TURN Relay Only</strong> (<code>iceTransportPolicy: "relay"</code>) — Simulates strict Symmetric NAT where direct STUN fails.</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Session Controls -->
+  <div class="card">
+    <h3 style="margin-top:0;">2. Audio Echo Session</h3>
+    <div class="row">
+      <button id="startBtn">Start Audio Echo</button>
+      <button id="stopBtn" disabled style="background:#dc2626;">Stop</button>
+      <span id="iceBadge" class="badge badge-disconnected">Disconnected</span>
+    </div>
+
+    <div class="status-panel">
+      <div><strong>Signaling State:</strong> <span id="sigState">stable</span></div>
+      <div><strong>ICE Connection:</strong> <span id="iceState">new</span></div>
+      <div><strong>Selected Candidate Type:</strong> <span id="candType">—</span></div>
+      <div><strong>Media Audio Track:</strong> <span id="trackState">Inactive</span></div>
+    </div>
     <audio id="remoteAudio" autoplay></audio>
   </div>
 
+  <!-- Logs -->
   <div class="card">
-    <h3>Session Logs</h3>
+    <h3 style="margin-top:0;">Session Diagnostics</h3>
     <pre id="log">Ready to connect...</pre>
   </div>
 
   <script>
     const startBtn = document.getElementById("startBtn");
     const stopBtn = document.getElementById("stopBtn");
-    const statusEl = document.getElementById("status");
+    const iceBadge = document.getElementById("iceBadge");
+    const sigStateEl = document.getElementById("sigState");
+    const iceStateEl = document.getElementById("iceState");
+    const candTypeEl = document.getElementById("candType");
+    const trackStateEl = document.getElementById("trackState");
     const logEl = document.getElementById("log");
     const remoteAudio = document.getElementById("remoteAudio");
 
@@ -43,7 +97,8 @@
     let localStream = null;
 
     function log(msg) {
-      logEl.textContent += "\n" + msg;
+      const ts = new Date().toLocaleTimeString();
+      logEl.textContent += `\n[${ts}] ${msg}`;
       logEl.scrollTop = logEl.scrollHeight;
     }
 
@@ -53,25 +108,74 @@
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         log("Microphone access granted.");
 
-        pc = new RTCPeerConnection();
+        const stunUrl = document.getElementById("stunUrl").value.trim();
+        const turnUrl = document.getElementById("turnUrl").value.trim();
+        const turnUser = document.getElementById("turnUser").value.trim();
+        const turnPass = document.getElementById("turnPass").value.trim();
+        const forceRelay = document.getElementById("forceTurn").checked;
+
+        const iceServers = [];
+        if (stunUrl) iceServers.push({ urls: stunUrl });
+        if (turnUrl) {
+          iceServers.push({
+            urls: turnUrl,
+            username: turnUser,
+            credential: turnPass
+          });
+        }
+
+        const rtcConfig = {
+          iceServers: iceServers,
+          iceTransportPolicy: forceRelay ? "relay" : "all"
+        };
+
+        log(`Creating RTCPeerConnection (Policy: ${rtcConfig.iceTransportPolicy}, Servers: ${iceServers.length})...`);
+        pc = new RTCPeerConnection(rtcConfig);
+
         localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
         pc.ontrack = (event) => {
-          log("Received remote audio track from echo server!");
+          log("Remote audio track received from Echo Server! Playing echo...");
           remoteAudio.srcObject = event.streams[0];
+          trackStateEl.textContent = "Receiving (Echo Active)";
+        };
+
+        pc.onsignalingstatechange = () => {
+          sigStateEl.textContent = pc.signalingState;
         };
 
         pc.oniceconnectionstatechange = () => {
-          statusEl.textContent = `ICE State: ${pc.iceConnectionState}`;
+          iceStateEl.textContent = pc.iceConnectionState;
           log(`ICE Connection State: ${pc.iceConnectionState}`);
-          if (pc.iceConnectionState === "connected") {
-            statusEl.className = "status connected";
+          if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
+            iceBadge.className = "badge badge-connected";
+            iceBadge.textContent = "Connected";
+            checkSelectedCandidate();
+          } else if (pc.iceConnectionState === "checking") {
+            iceBadge.className = "badge badge-connecting";
+            iceBadge.textContent = "Checking";
+          } else {
+            iceBadge.className = "badge badge-disconnected";
+            iceBadge.textContent = pc.iceConnectionState;
           }
         };
 
+        async function checkSelectedCandidate() {
+          const stats = await pc.getStats();
+          stats.forEach(report => {
+            if (report.type === "candidate-pair" && report.state === "succeeded") {
+              const localCand = stats.get(report.localCandidateId);
+              if (localCand) {
+                candTypeEl.textContent = `${localCand.candidateType.toUpperCase()} (${localCand.protocol})`;
+                log(`Active Selected Candidate: ${localCand.candidateType} via ${localCand.protocol}`);
+              }
+            }
+          });
+        }
+
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        log("Created SDP Offer. Sending to signaling server...");
+        log("Generated SDP Offer. Sending to Signaling Gateway (POST /offer)...");
 
         const response = await fetch("http://localhost:8000/offer", {
           method: "POST",
@@ -79,8 +183,12 @@
           body: JSON.stringify({ sdp: offer.sdp })
         });
 
+        if (!response.ok) {
+          throw new Error(`Signaling server returned HTTP ${response.status}`);
+        }
+
         const answer = await response.json();
-        log("Received SDP Answer from server.");
+        log("Received SDP Answer from server. Setting Remote Description...");
         await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: answer.sdp }));
 
         startBtn.disabled = true;
@@ -93,8 +201,12 @@
     stopBtn.onclick = () => {
       if (pc) pc.close();
       if (localStream) localStream.getTracks().forEach(t => t.stop());
-      statusEl.textContent = "Status: Disconnected";
-      statusEl.className = "status disconnected";
+      iceBadge.className = "badge badge-disconnected";
+      iceBadge.textContent = "Disconnected";
+      sigStateEl.textContent = "closed";
+      iceStateEl.textContent = "closed";
+      candTypeEl.textContent = "—";
+      trackStateEl.textContent = "Inactive";
       startBtn.disabled = false;
       stopBtn.disabled = true;
       log("Connection closed.");

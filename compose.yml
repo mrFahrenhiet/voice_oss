@@ -14,3 +14,21 @@ services:
       - "50000-50020:50000-50020/udp"   # WebRTC media RTP/RTCP UDP ports
     environment:
       - PYTHONUNBUFFERED=1
+
+  coturn:
+    image: coturn/coturn:latest
+    container_name: voice_oss_coturn
+    restart: unless-stopped
+    ports:
+      - "3478:3478/tcp"                 # STUN/TURN TCP listening port
+      - "3478:3478/udp"                 # STUN/TURN UDP listening port
+      - "49152-49160:49152-49160/udp"   # Relay UDP port range for media
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--listening-port=3478"
+      - "--min-port=49152"
+      - "--max-port=49160"
+      - "--user=voice_user:voice_password"
+      - "--realm=voice.local"
+      - "--verbose"
