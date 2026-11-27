@@ -2,99 +2,221 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>WebRTC Audio Echo Test (STUN &amp; TURN)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebRTC Signaling Lab (WebSocket P2P &amp; Echo Server)</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 700px; margin: 30px auto; padding: 20px; line-height: 1.5; color: #1e293b; background: #f1f5f9; }
-    h1 { font-size: 1.6rem; color: #0f172a; margin-bottom: 6px; }
-    .subtitle { color: #64748b; font-size: 0.95rem; margin-top: 0; }
-    .card { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .row { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
-    label { font-size: 0.9rem; font-weight: 600; color: #334155; }
-    input[type="text"], input[type="password"] { border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 0.88rem; width: 100%; box-sizing: border-box; }
-    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #334155; cursor: pointer; }
-    button { background: #0284c7; color: white; border: none; border-radius: 6px; padding: 10px 20px; font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: background 0.15s; }
-    button:hover { background: #0369a1; }
+    :root { --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1; --text: #0f172a; --muted: #64748b; --primary: #0284c7; --primary-dark: #0369a1; --green: #15803d; --red: #dc2626; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 820px; margin: 16px auto; padding: 12px; line-height: 1.45; color: var(--text); background: var(--bg); }
+    h1 { font-size: 1.45rem; margin: 0 0 4px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 12px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { flex: 1; min-width: 180px; padding: 10px 14px; border: 1px solid var(--border); background: #e2e8f0; color: #334155; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input[type="text"], input[type="password"] { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; width: 100%; }
+    button { background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    button:hover:not(:disabled) { background: var(--primary-dark); }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    button.secondary { background: #e2e8f0; color: #1e293b; }
+    button.secondary:hover:not(:disabled) { background: #cbd5e1; }
+    button.danger { background: var(--red); }
+    button.success { background: #16a34a; }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .preset-row button { font-size: 0.78rem; padding: 6px 10px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: #334155; cursor: pointer; margin-top: 10px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
     .badge-disconnected { background: #fee2e2; color: #b91c1c; }
     .badge-connecting { background: #fef3c7; color: #d97706; }
-    .badge-connected { background: #dcfce7; color: #15803d; }
-    .status-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; font-size: 0.88rem; }
-    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; font-size: 0.8rem; overflow-x: auto; max-height: 240px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .badge-connected { background: #dcfce7; color: var(--green); }
+    .status-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 12px; font-size: 0.85rem; background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0; }
+    .peer-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .peer-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; gap: 8px; }
+    pre, textarea { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 0.76rem; overflow: auto; font-family: ui-monospace, Menlo, Consolas, monospace; width: 100%; }
+    pre { max-height: 220px; margin: 0; white-space: pre-wrap; word-break: break-word; }
+    textarea { height: 170px; border: 1px solid #334155; resize: vertical; }
+    .hidden { display: none; }
+    .notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 9px 12px; border-radius: 6px; font-size: 0.83rem; margin-bottom: 10px; }
+    .warn { background: #fefce8; border: 1px solid #fde047; color: #854d0e; padding: 9px 12px; border-radius: 6px; font-size: 0.83rem; margin-bottom: 10px; }
   </style>
 </head>
 <body>
-  <h1>🎤 WebRTC Audio Echo Test</h1>
-  <p class="subtitle">Full-duplex media loopback with configurable STUN &amp; TURN NAT Traversal</p>
+  <h1>⚡ WebRTC Signaling &amp; NAT Traversal Lab</h1>
+  <p class="subtitle">Real-world WebSocket SDP/ICE exchange (Phone ↔ Tablet) &amp; Python Audio Echo Server</p>
 
-  <!-- ICE Configuration Panel -->
+  <div class="tabs">
+    <button id="tabWsBtn" class="tab-btn active">📱↔📱 Phone ↔ Tablet (WebSocket P2P)</button>
+    <button id="tabEchoBtn" class="tab-btn">🎧 Python Echo Server (HTTP POST)</button>
+  </div>
+
+  <!-- Shared NAT / ICE Config -->
   <div class="card">
-    <h3 style="margin-top:0;">1. NAT Traversal &amp; ICE Configuration</h3>
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+    <h3 style="margin:0 0 8px;">1. ICE / STUN / TURN Configuration</h3>
+    <div class="preset-row">
+      <button type="button" class="secondary" id="presetLan">Preset: Same Wi-Fi (Google STUN)</button>
+      <button type="button" class="secondary" id="preset5g">Preset: 5G / Diff Networks (Free OpenRelay TURN)</button>
+      <button type="button" class="secondary" id="presetCoturn">Preset: Local Docker Coturn</button>
+    </div>
+    <div class="grid-2">
       <div>
-        <label>STUN Server URL</label>
+        <label for="stunUrl">STUN Server URL</label>
         <input type="text" id="stunUrl" value="stun:stun.l.google.com:19302">
       </div>
       <div>
-        <label>TURN Server URL (Coturn)</label>
-        <input type="text" id="turnUrl" value="turn:localhost:3478">
-      </div>
-    </div>
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px;">
-      <div>
-        <label>TURN Username</label>
-        <input type="text" id="turnUser" value="voice_user">
+        <label for="turnUrl">TURN Server URL (Optional for Wi-Fi, Needed for 5G)</label>
+        <input type="text" id="turnUrl" value="" placeholder="e.g. turn:openrelay.metered.ca:80">
       </div>
       <div>
-        <label>TURN Password</label>
-        <input type="password" id="turnPass" value="voice_password">
+        <label for="turnUser">TURN Username</label>
+        <input type="text" id="turnUser" value="">
+      </div>
+      <div>
+        <label for="turnPass">TURN Password</label>
+        <input type="password" id="turnPass" value="">
       </div>
     </div>
-    <div style="margin-top: 14px;">
-      <label class="checkbox-row">
-        <input type="checkbox" id="forceTurn">
-        <span><strong>Force TURN Relay Only</strong> (<code>iceTransportPolicy: "relay"</code>) — Simulates strict Symmetric NAT where direct STUN fails.</span>
-      </label>
-    </div>
+    <label class="checkbox-row">
+      <input type="checkbox" id="forceTurn">
+      <span><strong>Force TURN Relay Only</strong> (<code>iceTransportPolicy: "relay"</code>) — Forces all audio through TURN server</span>
+    </label>
   </div>
 
-  <!-- Session Controls -->
-  <div class="card">
-    <h3 style="margin-top:0;">2. Audio Echo Session</h3>
-    <div class="row">
-      <button id="startBtn">Start Audio Echo</button>
-      <button id="stopBtn" disabled style="background:#dc2626;">Stop</button>
-      <span id="iceBadge" class="badge badge-disconnected">Disconnected</span>
+  <!-- Mode 1: WebSocket P2P (Phone <-> Tablet) -->
+  <div id="wsModePanel" class="card">
+    <h3 style="margin:0 0 8px;">2. WebSocket Signaling Room (Phone ↔ Tablet)</h3>
+    <div class="notice">
+      Open this same page URL on your <strong>Phone</strong> and your <strong>Tablet</strong>. Join the same room, then tap <strong>Call Peer</strong> on either device to exchange SDP Offer/Answer and Trickle ICE candidates via your Mac's WebSocket server!
+    </div>
+    <div id="httpMicWarning" class="warn hidden">
+      ⚠️ Plain <code>http://</code> detected on a non-localhost origin — mobile browsers disable microphone access without HTTPS. Use <code>cloudflared tunnel --url http://localhost:8000</code> for real mic audio, or click Call anyway to test SDP/ICE exchange with a fallback 440Hz tone!
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="wsUrl">WebSocket Signaling URL</label>
+        <input type="text" id="wsUrl" value="">
+      </div>
+      <div>
+        <label for="roomName">Room Name</label>
+        <input type="text" id="roomName" value="voice-room-1">
+      </div>
+      <div>
+        <label for="peerIdInput">Your Peer ID</label>
+        <input type="text" id="peerIdInput" value="">
+      </div>
+      <div>
+        <label for="deviceLabelInput">Device Label</label>
+        <input type="text" id="deviceLabelInput" value="">
+      </div>
+    </div>
+
+    <div class="row" style="margin-top: 12px;">
+      <button id="wsJoinBtn">Connect &amp; Join Room</button>
+      <button id="wsLeaveBtn" class="danger" disabled>Disconnect WS</button>
+      <button id="hangupBtn" class="danger" disabled>Hang Up Call</button>
+      <span id="wsBadge" class="badge badge-disconnected">WS Offline</span>
+      <span id="callBadge" class="badge badge-disconnected">Idle</span>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <label>Connected Peers in Room (tap "Call Peer" to initiate SDP Offer):</label>
+      <div id="peerList" class="peer-list">
+        <div style="color:var(--muted); font-size:0.86rem;">Not joined yet.</div>
+      </div>
     </div>
 
     <div class="status-panel">
       <div><strong>Signaling State:</strong> <span id="sigState">stable</span></div>
       <div><strong>ICE Connection:</strong> <span id="iceState">new</span></div>
-      <div><strong>Selected Candidate Type:</strong> <span id="candType">—</span></div>
-      <div><strong>Media Audio Track:</strong> <span id="trackState">Inactive</span></div>
+      <div><strong>Selected Candidate:</strong> <span id="candType">—</span></div>
+      <div><strong>Audio Track:</strong> <span id="trackState">Inactive</span></div>
     </div>
-    <audio id="remoteAudio" autoplay></audio>
   </div>
 
-  <!-- Logs -->
+  <!-- Mode 2: Python Echo Server -->
+  <div id="echoModePanel" class="card hidden">
+    <h3 style="margin:0 0 8px;">2. Python Audio Echo Server (HTTP POST /offer)</h3>
+    <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">
+      Sends an SDP Offer directly to <code>POST /offer</code> on your Python <code>WebRTCAudioEchoServer</code>.
+    </p>
+    <div class="row">
+      <button id="startEchoBtn">Start Audio Echo</button>
+      <button id="stopEchoBtn" class="danger" disabled>Stop Echo</button>
+      <span id="echoBadge" class="badge badge-disconnected">Disconnected</span>
+    </div>
+    <div class="status-panel">
+      <div><strong>Signaling State:</strong> <span id="echoSigState">stable</span></div>
+      <div><strong>ICE Connection:</strong> <span id="echoIceState">new</span></div>
+      <div><strong>Selected Candidate:</strong> <span id="echoCandType">—</span></div>
+      <div><strong>Audio Track:</strong> <span id="echoTrackState">Inactive</span></div>
+    </div>
+  </div>
+
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <!-- Live SDP Inspector -->
   <div class="card">
-    <h3 style="margin-top:0;">Session Diagnostics</h3>
-    <pre id="log">Ready to connect...</pre>
+    <h3 style="margin:0 0 8px;">3. Live SDP Inspector (Offer vs Answer)</h3>
+    <div class="grid-2">
+      <div>
+        <label>Local SDP (<span id="localSdpRole">—</span>)</label>
+        <textarea id="localSdpBox" readonly placeholder="Local Offer or Answer SDP will appear here..."></textarea>
+      </div>
+      <div>
+        <label>Remote SDP (<span id="remoteSdpRole">—</span>)</label>
+        <textarea id="remoteSdpBox" readonly placeholder="Remote Offer or Answer SDP received via Signaling will appear here..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diagnostics / Wire Log -->
+  <div class="card">
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <h3 style="margin:0;">4. WebSocket &amp; ICE Wire Log</h3>
+      <button id="clearLogBtn" class="secondary" style="padding:4px 10px; font-size:0.78rem;">Clear</button>
+    </div>
+    <pre id="log">Ready.</pre>
   </div>
 
   <script>
-    const startBtn = document.getElementById("startBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const iceBadge = document.getElementById("iceBadge");
-    const sigStateEl = document.getElementById("sigState");
-    const iceStateEl = document.getElementById("iceState");
-    const candTypeEl = document.getElementById("candType");
-    const trackStateEl = document.getElementById("trackState");
-    const logEl = document.getElementById("log");
+    // --- UI Elements ---
+    const tabWsBtn = document.getElementById("tabWsBtn");
+    const tabEchoBtn = document.getElementById("tabEchoBtn");
+    const wsModePanel = document.getElementById("wsModePanel");
+    const echoModePanel = document.getElementById("echoModePanel");
     const remoteAudio = document.getElementById("remoteAudio");
+    const logEl = document.getElementById("log");
+    const localSdpBox = document.getElementById("localSdpBox");
+    const remoteSdpBox = document.getElementById("remoteSdpBox");
+    const localSdpRole = document.getElementById("localSdpRole");
+    const remoteSdpRole = document.getElementById("remoteSdpRole");
 
-    let pc = null;
-    let localStream = null;
+    // --- Device Guess & Auto URLs ---
+    function guessDevice() {
+      const ua = navigator.userAgent;
+      if (/iPad|Macintosh.*Mobile/i.test(ua)) return "iPad";
+      if (/iPhone/i.test(ua)) return "iPhone";
+      if (/Android/i.test(ua)) return /Mobile/i.test(ua) ? "AndroidPhone" : "AndroidTablet";
+      if (/Mac/i.test(ua)) return "Mac";
+      return "Browser";
+    }
+
+    const deviceGuess = guessDevice();
+    const randSuffix = Math.floor(1000 + Math.random() * 9000);
+    document.getElementById("deviceLabelInput").value = deviceGuess;
+    document.getElementById("peerIdInput").value = `${deviceGuess.toLowerCase()}-${randSuffix}`;
+
+    const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const defaultHost = window.location.host || "localhost:8000";
+    document.getElementById("wsUrl").value = `${wsProto}//${defaultHost}/ws`;
+
+    if (window.location.protocol === "http:" && !["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+      document.getElementById("httpMicWarning").classList.remove("hidden");
+    }
 
     function log(msg) {
       const ts = new Date().toLocaleTimeString();
@@ -102,114 +224,467 @@
       logEl.scrollTop = logEl.scrollHeight;
     }
 
-    startBtn.onclick = async () => {
-      try {
-        log("Requesting microphone permission...");
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        log("Microphone access granted.");
+    document.getElementById("clearLogBtn").onclick = () => { logEl.textContent = ""; };
 
-        const stunUrl = document.getElementById("stunUrl").value.trim();
-        const turnUrl = document.getElementById("turnUrl").value.trim();
-        const turnUser = document.getElementById("turnUser").value.trim();
-        const turnPass = document.getElementById("turnPass").value.trim();
-        const forceRelay = document.getElementById("forceTurn").checked;
+    // --- Tabs ---
+    tabWsBtn.onclick = () => {
+      tabWsBtn.classList.add("active");
+      tabEchoBtn.classList.remove("active");
+      wsModePanel.classList.remove("hidden");
+      echoModePanel.classList.add("hidden");
+    };
+    tabEchoBtn.onclick = () => {
+      tabEchoBtn.classList.add("active");
+      tabWsBtn.classList.remove("active");
+      echoModePanel.classList.remove("hidden");
+      wsModePanel.classList.add("hidden");
+    };
 
-        const iceServers = [];
-        if (stunUrl) iceServers.push({ urls: stunUrl });
-        if (turnUrl) {
-          iceServers.push({
-            urls: turnUrl,
-            username: turnUser,
-            credential: turnPass
+    // --- ICE Presets ---
+    document.getElementById("presetLan").onclick = () => {
+      document.getElementById("stunUrl").value = "stun:stun.l.google.com:19302";
+      document.getElementById("turnUrl").value = "";
+      document.getElementById("turnUser").value = "";
+      document.getElementById("turnPass").value = "";
+      document.getElementById("forceTurn").checked = false;
+      log("Preset loaded: Same Wi-Fi / Google STUN.");
+    };
+    document.getElementById("preset5g").onclick = () => {
+      document.getElementById("stunUrl").value = "stun:openrelay.metered.ca:80";
+      document.getElementById("turnUrl").value = "turn:openrelay.metered.ca:80";
+      document.getElementById("turnUser").value = "openrelayproject";
+      document.getElementById("turnPass").value = "openrelayproject";
+      document.getElementById("forceTurn").checked = false;
+      log("Preset loaded: 5G / Cross-Network Free OpenRelay TURN.");
+    };
+    document.getElementById("presetCoturn").onclick = () => {
+      const host = window.location.hostname || "localhost";
+      document.getElementById("stunUrl").value = "stun:stun.l.google.com:19302";
+      document.getElementById("turnUrl").value = `turn:${host}:3478`;
+      document.getElementById("turnUser").value = "voice_user";
+      document.getElementById("turnPass").value = "voice_password";
+      log(`Preset loaded: Local Docker Coturn (${host}:3478).`);
+    };
+
+    function buildRtcConfig() {
+      const stunUrl = document.getElementById("stunUrl").value.trim();
+      const turnUrl = document.getElementById("turnUrl").value.trim();
+      const turnUser = document.getElementById("turnUser").value.trim();
+      const turnPass = document.getElementById("turnPass").value.trim();
+      const forceRelay = document.getElementById("forceTurn").checked;
+
+      const iceServers = [];
+      if (stunUrl) iceServers.push({ urls: stunUrl });
+      if (turnUrl) {
+        iceServers.push({ urls: turnUrl, username: turnUser, credential: turnPass });
+      }
+      return { iceServers, iceTransportPolicy: forceRelay ? "relay" : "all" };
+    }
+
+    async function acquireAudioStream() {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true },
+            video: false
           });
+          log("Microphone audio stream acquired.");
+          return { stream, fallbackCtx: null };
+        } catch (err) {
+          log(`⚠️ Microphone blocked/unavailable (${err.message}). Falling back to 440Hz WebAudio test tone so SDP/ICE can proceed.`);
         }
+      } else {
+        log("⚠️ navigator.mediaDevices unavailable on plain http:// origin. Using 440Hz synthetic audio stream so SDP/ICE still works (use HTTPS tunnel for real mic!).");
+      }
 
-        const rtcConfig = {
-          iceServers: iceServers,
-          iceTransportPolicy: forceRelay ? "relay" : "all"
-        };
+      // Synthetic silent/soft tone fallback so SDP/ICE testing works even on plain HTTP mobile browsers
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = 440;
+      gain.gain.value = 0.02;
+      const dest = ctx.createMediaStreamDestination();
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start();
+      return { stream: dest.stream, fallbackCtx: ctx };
+    }
 
-        log(`Creating RTCPeerConnection (Policy: ${rtcConfig.iceTransportPolicy}, Servers: ${iceServers.length})...`);
-        pc = new RTCPeerConnection(rtcConfig);
+    async function inspectSelectedCandidate(pc, candEl) {
+      try {
+        const stats = await pc.getStats();
+        stats.forEach(report => {
+          if (report.type === "candidate-pair" && (report.state === "succeeded" || report.nominated)) {
+            const localCand = stats.get(report.localCandidateId);
+            const remoteCand = stats.get(report.remoteCandidateId);
+            if (localCand) {
+              const remoteType = remoteCand ? ` ↔ ${remoteCand.candidateType.toUpperCase()}` : "";
+              const label = `${localCand.candidateType.toUpperCase()} (${localCand.protocol})${remoteType}`;
+              candEl.textContent = label;
+              log(`✅ Selected ICE Pair: local=${localCand.candidateType} (${localCand.address || "?"}:${localCand.port}) remote=${remoteCand?.candidateType || "?"}`);
+            }
+          }
+        });
+      } catch (e) {}
+    }
 
-        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    // =========================================================================
+    // MODE 1: WebSocket P2P Signaling (Phone <-> Tablet)
+    // =========================================================================
+    const wsJoinBtn = document.getElementById("wsJoinBtn");
+    const wsLeaveBtn = document.getElementById("wsLeaveBtn");
+    const hangupBtn = document.getElementById("hangupBtn");
+    const wsBadge = document.getElementById("wsBadge");
+    const callBadge = document.getElementById("callBadge");
+    const peerListEl = document.getElementById("peerList");
+    const sigStateEl = document.getElementById("sigState");
+    const iceStateEl = document.getElementById("iceState");
+    const candTypeEl = document.getElementById("candType");
+    const trackStateEl = document.getElementById("trackState");
 
-        pc.ontrack = (event) => {
-          log("Remote audio track received from Echo Server! Playing echo...");
-          remoteAudio.srcObject = event.streams[0];
-          trackStateEl.textContent = "Receiving (Echo Active)";
-        };
+    let ws = null;
+    let peers = []; // [{peerId, device}]
+    let p2pPc = null;
+    let p2pStream = null;
+    let p2pFallbackCtx = null;
+    let activeRemotePeerId = null;
+    let pendingIceCandidates = [];
+    let pingTimer = null;
 
-        pc.onsignalingstatechange = () => {
-          sigStateEl.textContent = pc.signalingState;
-        };
+    function renderPeers() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        peerListEl.innerHTML = `<div style="color:var(--muted); font-size:0.86rem;">Not connected to signaling server.</div>`;
+        return;
+      }
+      if (peers.length === 0) {
+        peerListEl.innerHTML = `<div style="color:var(--muted); font-size:0.86rem;">Waiting for another device (e.g. Phone or Tablet) to join this room...</div>`;
+        return;
+      }
+      peerListEl.innerHTML = "";
+      peers.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "peer-item";
+        div.innerHTML = `<div><strong>${p.peerId}</strong> <span style="color:var(--muted); font-size:0.82rem;">(${p.device})</span></div>`;
+        const btn = document.createElement("button");
+        btn.className = "success";
+        btn.textContent = "📞 Call Peer";
+        btn.disabled = Boolean(p2pPc);
+        btn.onclick = () => startP2PCall(p.peerId);
+        div.appendChild(btn);
+        peerListEl.appendChild(div);
+      });
+    }
 
-        pc.oniceconnectionstatechange = () => {
-          iceStateEl.textContent = pc.iceConnectionState;
-          log(`ICE Connection State: ${pc.iceConnectionState}`);
-          if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
-            iceBadge.className = "badge badge-connected";
-            iceBadge.textContent = "Connected";
-            checkSelectedCandidate();
-          } else if (pc.iceConnectionState === "checking") {
-            iceBadge.className = "badge badge-connecting";
-            iceBadge.textContent = "Checking";
+    function cleanupP2PCall(notifyPeer = false) {
+      if (notifyPeer && ws && ws.readyState === WebSocket.OPEN && activeRemotePeerId) {
+        ws.send(JSON.stringify({ type: "bye", target: activeRemotePeerId }));
+      }
+      if (p2pPc) { p2pPc.close(); p2pPc = null; }
+      if (p2pStream) { p2pStream.getTracks().forEach(t => t.stop()); p2pStream = null; }
+      if (p2pFallbackCtx) { p2pFallbackCtx.close().catch(() => {}); p2pFallbackCtx = null; }
+      activeRemotePeerId = null;
+      pendingIceCandidates = [];
+      hangupBtn.disabled = true;
+      callBadge.className = "badge badge-disconnected";
+      callBadge.textContent = "Idle";
+      sigStateEl.textContent = "stable";
+      iceStateEl.textContent = "new";
+      candTypeEl.textContent = "—";
+      trackStateEl.textContent = "Inactive";
+      renderPeers();
+    }
+
+    function createP2PPeerConnection(remotePeerId) {
+      const rtcConfig = buildRtcConfig();
+      log(`Creating RTCPeerConnection for '${remotePeerId}' (policy=${rtcConfig.iceTransportPolicy})...`);
+      const pc = new RTCPeerConnection(rtcConfig);
+      activeRemotePeerId = remotePeerId;
+      pendingIceCandidates = [];
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && ws && ws.readyState === WebSocket.OPEN) {
+          const candStr = event.candidate.candidate || "";
+          const typMatch = candStr.match(/typ\s+(\w+)/);
+          const candKind = typMatch ? typMatch[1] : "unknown";
+          log(`WS → SEND ice-candidate (${candKind}) to ${remotePeerId}`);
+          ws.send(JSON.stringify({
+            type: "ice-candidate",
+            target: remotePeerId,
+            candidate: event.candidate
+          }));
+        } else if (!event.candidate) {
+          log("ICE candidate gathering complete (end-of-candidates).");
+        }
+      };
+
+      pc.ontrack = (event) => {
+        log(`🔊 Remote audio track arrived from ${remotePeerId}!`);
+        remoteAudio.srcObject = event.streams[0];
+        remoteAudio.play().catch(e => log(`Tap page if audio autoplay blocked: ${e.message}`));
+        trackStateEl.textContent = `Receiving from ${remotePeerId}`;
+      };
+
+      pc.onsignalingstatechange = () => { sigStateEl.textContent = pc.signalingState; };
+
+      pc.oniceconnectionstatechange = () => {
+        iceStateEl.textContent = pc.iceConnectionState;
+        log(`ICE state: ${pc.iceConnectionState}`);
+        if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
+          callBadge.className = "badge badge-connected";
+          callBadge.textContent = `In Call (${remotePeerId})`;
+          inspectSelectedCandidate(pc, candTypeEl);
+        } else if (pc.iceConnectionState === "checking") {
+          callBadge.className = "badge badge-connecting";
+          callBadge.textContent = "ICE Checking";
+        } else if (pc.iceConnectionState === "failed") {
+          callBadge.className = "badge badge-disconnected";
+          callBadge.textContent = "ICE Failed (Try TURN!)";
+          log("❌ ICE Failed — if Phone & Tablet are on different networks, load the 5G OpenRelay TURN preset!");
+        }
+      };
+
+      return pc;
+    }
+
+    async function flushPendingCandidates(pc) {
+      while (pendingIceCandidates.length > 0) {
+        const cand = pendingIceCandidates.shift();
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } catch (err) {
+          log(`Error adding queued ICE candidate: ${err.message}`);
+        }
+      }
+    }
+
+    async function startP2PCall(remotePeerId) {
+      try {
+        const acquired = await acquireAudioStream();
+        p2pStream = acquired.stream;
+        p2pFallbackCtx = acquired.fallbackCtx;
+        p2pPc = createP2PPeerConnection(remotePeerId);
+        hangupBtn.disabled = false;
+        callBadge.className = "badge badge-connecting";
+        callBadge.textContent = "Calling...";
+        renderPeers();
+
+        p2pStream.getTracks().forEach(t => p2pPc.addTrack(t, p2pStream));
+
+        const offer = await p2pPc.createOffer();
+        await p2pPc.setLocalDescription(offer);
+
+        localSdpRole.textContent = "OFFER (Sent)";
+        localSdpBox.value = offer.sdp;
+        log(`WS → SEND SDP Offer (${offer.sdp.length} bytes) to ${remotePeerId}`);
+        ws.send(JSON.stringify({
+          type: "offer",
+          target: remotePeerId,
+          sdp: offer.sdp
+        }));
+      } catch (err) {
+        log(`Call error: ${err.message}`);
+        cleanupP2PCall(false);
+      }
+    }
+
+    async function handleIncomingOffer(fromPeerId, offerSdp) {
+      log(`WS ← RECV SDP Offer (${offerSdp.length} bytes) from ${fromPeerId}`);
+      remoteSdpRole.textContent = `OFFER (From ${fromPeerId})`;
+      remoteSdpBox.value = offerSdp;
+
+      if (p2pPc) cleanupP2PCall(false);
+
+      const acquired = await acquireAudioStream();
+      p2pStream = acquired.stream;
+      p2pFallbackCtx = acquired.fallbackCtx;
+      p2pPc = createP2PPeerConnection(fromPeerId);
+      hangupBtn.disabled = false;
+      callBadge.className = "badge badge-connecting";
+      callBadge.textContent = "Answering...";
+      renderPeers();
+
+      p2pStream.getTracks().forEach(t => p2pPc.addTrack(t, p2pStream));
+
+      await p2pPc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp: offerSdp }));
+      await flushPendingCandidates(p2pPc);
+
+      const answer = await p2pPc.createAnswer();
+      await p2pPc.setLocalDescription(answer);
+
+      localSdpRole.textContent = "ANSWER (Sent)";
+      localSdpBox.value = answer.sdp;
+      log(`WS → SEND SDP Answer (${answer.sdp.length} bytes) to ${fromPeerId}`);
+      ws.send(JSON.stringify({
+        type: "answer",
+        target: fromPeerId,
+        sdp: answer.sdp
+      }));
+    }
+
+    wsJoinBtn.onclick = () => {
+      const url = document.getElementById("wsUrl").value.trim();
+      const room = document.getElementById("roomName").value.trim() || "voice-room-1";
+      const peerId = document.getElementById("peerIdInput").value.trim();
+      const device = document.getElementById("deviceLabelInput").value.trim() || "Browser";
+
+      log(`Connecting WebSocket to ${url}...`);
+      wsBadge.className = "badge badge-connecting";
+      wsBadge.textContent = "WS Connecting";
+
+      ws = new WebSocket(url);
+
+      ws.onopen = () => {
+        wsBadge.className = "badge badge-connected";
+        wsBadge.textContent = `Room: ${room}`;
+        wsJoinBtn.disabled = true;
+        wsLeaveBtn.disabled = false;
+        log(`WS → SEND join (room=${room}, peerId=${peerId}, device=${device})`);
+        ws.send(JSON.stringify({ type: "join", room, peerId, device }));
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "ping" }));
+        }, 20000);
+      };
+
+      ws.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "pong") return;
+
+        if (msg.type === "joined") {
+          peers = msg.peers || [];
+          log(`WS ← RECV joined room '${msg.room}' as '${msg.peerId}' (${peers.length} peer(s) already present)`);
+          renderPeers();
+        } else if (msg.type === "peer-joined") {
+          if (!peers.some(p => p.peerId === msg.peerId)) {
+            peers.push({ peerId: msg.peerId, device: msg.device });
+          }
+          log(`WS ← RECV peer-joined: ${msg.peerId} (${msg.device})`);
+          renderPeers();
+        } else if (msg.type === "peer-left") {
+          peers = peers.filter(p => p.peerId !== msg.peerId);
+          log(`WS ← RECV peer-left: ${msg.peerId}`);
+          if (activeRemotePeerId === msg.peerId) cleanupP2PCall(false);
+          else renderPeers();
+        } else if (msg.type === "offer") {
+          await handleIncomingOffer(msg.from, msg.sdp);
+        } else if (msg.type === "answer") {
+          log(`WS ← RECV SDP Answer (${msg.sdp.length} bytes) from ${msg.from}`);
+          remoteSdpRole.textContent = `ANSWER (From ${msg.from})`;
+          remoteSdpBox.value = msg.sdp;
+          if (p2pPc) {
+            await p2pPc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: msg.sdp }));
+            await flushPendingCandidates(p2pPc);
+          }
+        } else if (msg.type === "ice-candidate") {
+          const candStr = msg.candidate?.candidate || "";
+          const typMatch = candStr.match(/typ\s+(\w+)/);
+          log(`WS ← RECV ice-candidate (${typMatch ? typMatch[1] : "?"}) from ${msg.from}`);
+          if (p2pPc && p2pPc.remoteDescription) {
+            await p2pPc.addIceCandidate(new RTCIceCandidate(msg.candidate));
           } else {
-            iceBadge.className = "badge badge-disconnected";
-            iceBadge.textContent = pc.iceConnectionState;
+            pendingIceCandidates.push(msg.candidate);
+          }
+        } else if (msg.type === "bye") {
+          log(`WS ← RECV bye from ${msg.from}`);
+          if (activeRemotePeerId === msg.from) cleanupP2PCall(false);
+        }
+      };
+
+      ws.onclose = () => {
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        wsBadge.className = "badge badge-disconnected";
+        wsBadge.textContent = "WS Offline";
+        wsJoinBtn.disabled = false;
+        wsLeaveBtn.disabled = true;
+        peers = [];
+        cleanupP2PCall(false);
+        log("WebSocket disconnected.");
+      };
+
+      ws.onerror = () => {
+        log("❌ WebSocket connection error (check URL or HTTPS/WSS tunnel).");
+      };
+    };
+
+    wsLeaveBtn.onclick = () => { if (ws) ws.close(); };
+    hangupBtn.onclick = () => cleanupP2PCall(true);
+
+    // =========================================================================
+    // MODE 2: Python Echo Server (HTTP POST /offer)
+    // =========================================================================
+    const startEchoBtn = document.getElementById("startEchoBtn");
+    const stopEchoBtn = document.getElementById("stopEchoBtn");
+    const echoBadge = document.getElementById("echoBadge");
+    const echoSigState = document.getElementById("echoSigState");
+    const echoIceState = document.getElementById("echoIceState");
+    const echoCandType = document.getElementById("echoCandType");
+    const echoTrackState = document.getElementById("echoTrackState");
+
+    let echoPc = null;
+    let echoStream = null;
+
+    startEchoBtn.onclick = async () => {
+      try {
+        const acquired = await acquireAudioStream();
+        echoStream = acquired.stream;
+        const rtcConfig = buildRtcConfig();
+        echoPc = new RTCPeerConnection(rtcConfig);
+        echoStream.getTracks().forEach(t => echoPc.addTrack(t, echoStream));
+
+        echoPc.ontrack = (event) => {
+          remoteAudio.srcObject = event.streams[0];
+          remoteAudio.play().catch(() => {});
+          echoTrackState.textContent = "Receiving (Echo Active)";
+        };
+        echoPc.onsignalingstatechange = () => { echoSigState.textContent = echoPc.signalingState; };
+        echoPc.oniceconnectionstatechange = () => {
+          echoIceState.textContent = echoPc.iceConnectionState;
+          log(`Echo ICE State: ${echoPc.iceConnectionState}`);
+          if (echoPc.iceConnectionState === "connected" || echoPc.iceConnectionState === "completed") {
+            echoBadge.className = "badge badge-connected";
+            echoBadge.textContent = "Connected";
+            inspectSelectedCandidate(echoPc, echoCandType);
+          } else if (echoPc.iceConnectionState === "checking") {
+            echoBadge.className = "badge badge-connecting";
+            echoBadge.textContent = "Checking";
+          } else {
+            echoBadge.className = "badge badge-disconnected";
+            echoBadge.textContent = echoPc.iceConnectionState;
           }
         };
 
-        async function checkSelectedCandidate() {
-          const stats = await pc.getStats();
-          stats.forEach(report => {
-            if (report.type === "candidate-pair" && report.state === "succeeded") {
-              const localCand = stats.get(report.localCandidateId);
-              if (localCand) {
-                candTypeEl.textContent = `${localCand.candidateType.toUpperCase()} (${localCand.protocol})`;
-                log(`Active Selected Candidate: ${localCand.candidateType} via ${localCand.protocol}`);
-              }
-            }
-          });
-        }
+        const offer = await echoPc.createOffer();
+        await echoPc.setLocalDescription(offer);
+        localSdpRole.textContent = "OFFER (To Echo Server)";
+        localSdpBox.value = offer.sdp;
 
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        log("Generated SDP Offer. Sending to Signaling Gateway (POST /offer)...");
-
-        const response = await fetch("http://localhost:8000/offer", {
+        log("HTTP POST /offer -> Python Echo Server...");
+        const resp = await fetch("/offer", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sdp: offer.sdp })
         });
+        const body = await resp.json();
+        if (!resp.ok) throw new Error(body.error || `HTTP ${resp.status}`);
 
-        if (!response.ok) {
-          throw new Error(`Signaling server returned HTTP ${response.status}`);
-        }
-
-        const answer = await response.json();
-        log("Received SDP Answer from server. Setting Remote Description...");
-        await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: answer.sdp }));
-
-        startBtn.disabled = true;
-        stopBtn.disabled = false;
+        remoteSdpRole.textContent = "ANSWER (From Echo Server)";
+        remoteSdpBox.value = body.sdp;
+        await echoPc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: body.sdp }));
+        startEchoBtn.disabled = true;
+        stopEchoBtn.disabled = false;
       } catch (err) {
-        log("Error: " + err.message);
+        log(`Echo Error: ${err.message}`);
       }
     };
 
-    stopBtn.onclick = () => {
-      if (pc) pc.close();
-      if (localStream) localStream.getTracks().forEach(t => t.stop());
-      iceBadge.className = "badge badge-disconnected";
-      iceBadge.textContent = "Disconnected";
-      sigStateEl.textContent = "closed";
-      iceStateEl.textContent = "closed";
-      candTypeEl.textContent = "—";
-      trackStateEl.textContent = "Inactive";
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
-      log("Connection closed.");
+    stopEchoBtn.onclick = () => {
+      if (echoPc) echoPc.close();
+      if (echoStream) echoStream.getTracks().forEach(t => t.stop());
+      echoBadge.className = "badge badge-disconnected";
+      echoBadge.textContent = "Disconnected";
+      startEchoBtn.disabled = false;
+      stopEchoBtn.disabled = true;
+      log("Echo session stopped.");
     };
   </script>
 </body>

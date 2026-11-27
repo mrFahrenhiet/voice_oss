@@ -1,4 +1,8 @@
+import base64
+import hashlib
 import json
+import os
+import socket
 import struct
 import sys
 import unittest
@@ -17,7 +21,7 @@ from webrtc_echo_server import (
     STUN_BINDING_RESPONSE,
     ATTR_XOR_MAPPED_ADDRESS,
 )
-from signaling_gateway import SignalingGateway
+from signaling_gateway import SignalingGateway, WS_MAGIC_GUID, encode_ws_frame
 from turn_client_example import (
     TURNRelayClient,
     compute_turn_key,
@@ -70,6 +74,109 @@ class TestWebRTCEchoServer(unittest.TestCase):
                 self.assertEqual(body.get("type"), "answer")
                 self.assertIn("m=audio 50000", body.get("sdp", ""))
         finally:
+            gateway.stop()
+
+    def test_websocket_p2p_sdp_and_ice_exchange(self):
+        """Simulate Phone and Tablet joining a WebSocket room and exchanging >2KB SDP & ICE."""
+        def ws_connect(port: int):
+            sock = socket.create_connection(("127.0.0.1", port), timeout=2.0)
+            try:
+                key = base64.b64encode(os.urandom(16)).decode("ascii")
+                req = (
+                    f"GET /ws HTTP/1.1\r\n"
+                    f"Host: 127.0.0.1:{port}\r\n"
+                    "Upgrade: websocket\r\n"
+                    "Connection: Upgrade\r\n"
+                    f"Sec-WebSocket-Key: {key}\r\n"
+                    "Sec-WebSocket-Version: 13\r\n\r\n"
+                ).encode("ascii")
+                sock.sendall(req)
+                buf = b""
+                while b"\r\n\r\n" not in buf:
+                    chunk = sock.recv(4096)
+                    if not chunk:
+                        break
+                    buf += chunk
+                expected_accept = base64.b64encode(
+                    hashlib.sha1((key + WS_MAGIC_GUID).encode("ascii")).digest()
+                ).decode("ascii")
+                self.assertIn("101 Switching Protocols", buf.decode("ascii"))
+                self.assertIn(expected_accept, buf.decode("ascii"))
+                return sock
+            except Exception:
+                sock.close()
+                raise
+
+        def ws_send_json(sock: socket.socket, obj: dict):
+            payload = json.dumps(obj).encode("utf-8")
+            mask = os.urandom(4)
+            header = bytearray([0x81])
+            n = len(payload)
+            if n < 126:
+                header.append(0x80 | n)
+            else:
+                header.append(0x80 | 126)
+                header.extend(struct.pack("!H", n))
+            header.extend(mask)
+            masked = bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+            sock.sendall(bytes(header) + masked)
+
+        def ws_recv_json(sock: socket.socket) -> dict:
+            def recv_exact(count: int) -> bytes:
+                out = bytearray()
+                while len(out) < count:
+                    chunk = sock.recv(count - len(out))
+                    if not chunk:
+                        raise EOFError("Socket closed")
+                    out.extend(chunk)
+                return bytes(out)
+
+            b1, b2 = recv_exact(2)
+            length = b2 & 0x7F
+            if length == 126:
+                (length,) = struct.unpack("!H", recv_exact(2))
+            elif length == 127:
+                (length,) = struct.unpack("!Q", recv_exact(8))
+            data = recv_exact(length)
+            return json.loads(data.decode("utf-8"))
+
+        gateway = SignalingGateway(echo_server=None, host="127.0.0.1", port=8002)
+        gateway.start(block=False)
+        phone = tablet = None
+        try:
+            phone = ws_connect(8002)
+            tablet = ws_connect(8002)
+
+            ws_send_json(phone, {"type": "join", "room": "demo", "peerId": "iphone-1", "device": "iPhone"})
+            self.assertEqual(ws_recv_json(phone)["type"], "joined")
+
+            ws_send_json(tablet, {"type": "join", "room": "demo", "peerId": "ipad-1", "device": "iPad"})
+            tablet_joined = ws_recv_json(tablet)
+            self.assertEqual(tablet_joined["peers"][0]["peerId"], "iphone-1")
+            self.assertEqual(ws_recv_json(phone)["type"], "peer-joined")
+
+            # Send realistic >2KB SDP (verifies RFC 6455 extended 16-bit framing)
+            large_sdp = SAMPLE_OFFER + ("a=candidate:1 1 UDP 2122260223 192.168.49.70 50000 typ host\r\n" * 40)
+            ws_send_json(phone, {"type": "offer", "target": "ipad-1", "sdp": large_sdp})
+            relayed_offer = ws_recv_json(tablet)
+            self.assertEqual(relayed_offer["type"], "offer")
+            self.assertEqual(relayed_offer["from"], "iphone-1")
+            self.assertEqual(relayed_offer["sdp"], large_sdp)
+
+            ws_send_json(tablet, {"type": "answer", "target": "iphone-1", "sdp": "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n"})
+            relayed_answer = ws_recv_json(phone)
+            self.assertEqual(relayed_answer["type"], "answer")
+            self.assertEqual(relayed_answer["from"], "ipad-1")
+
+            ws_send_json(phone, {"type": "ice-candidate", "target": "ipad-1", "candidate": {"candidate": "candidate:1 1 udp 123 1.2.3.4 9999 typ srflx"}})
+            relayed_ice = ws_recv_json(tablet)
+            self.assertEqual(relayed_ice["type"], "ice-candidate")
+            self.assertIn("srflx", relayed_ice["candidate"]["candidate"])
+        finally:
+            if phone:
+                phone.close()
+            if tablet:
+                tablet.close()
             gateway.stop()
 
     def test_stun_success_response(self):

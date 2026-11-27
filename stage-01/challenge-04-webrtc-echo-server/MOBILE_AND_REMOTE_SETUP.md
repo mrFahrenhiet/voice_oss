@@ -14,6 +14,32 @@ This guide explains how to connect to your WebRTC Audio Echo Server from a **mob
 
 ---
 
+## Quickstart: Phone ↔ Tablet WebSocket SDP Exchange (via Mac Server)
+
+To watch live **WebSocket SDP Offer/Answer + Trickle ICE** between your **Phone** and **Tablet**:
+
+1. **Start the WebSocket Signaling Server on your Mac**:
+   ```bash
+   python3 stage-01/challenge-04-webrtc-echo-server/signaling_gateway.py
+   ```
+   *(If running inside Docker, port `8000` is already forwarded to `localhost:8000` on your Mac.)*
+
+2. **Expose HTTPS + WSS (`cloudflared`)** *(recommended so iPhone/iPad/Android grant mic permissions cleanly)*:
+   ```bash
+   brew install cloudflared   # if not installed
+   cloudflared tunnel --url http://localhost:8000
+   ```
+   Copy the generated `https://xxxx.trycloudflare.com` URL.
+
+3. **Connect Both Devices**:
+   - Open `https://xxxx.trycloudflare.com` on your **Phone** (on Wi-Fi or 5G) and on your **Tablet** (on Wi-Fi).
+   - Notice the WebSocket URL auto-fills as `wss://xxxx.trycloudflare.com/ws`.
+   - If Phone is on **5G/Cellular** and Tablet is on **Wi-Fi**, click **"Preset: 5G / Diff Networks (Free OpenRelay TURN)"** on both devices.
+   - Tap **Connect & Join Room** on both devices (keep Room Name = `voice-room-1`).
+   - Tap **📞 Call Peer** on one device! Watch **Section 3 (Live SDP Inspector)** and **Section 4 (Wire Log)** as the `offer`, `answer`, and `ice-candidate` frames flow over WebSockets through your Mac, and verify `HOST` (same Wi-Fi) vs `SRFLX` (STUN) vs `RELAY` (TURN) in **Selected Candidate**.
+
+---
+
 ## Scenario A: Mobile Phone on the SAME Wi-Fi
 
 If both your Mac and your phone are connected to the same home/office Wi-Fi router:

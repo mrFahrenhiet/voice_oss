@@ -5,7 +5,35 @@ Combine everything you built in Challenges 1, 2, and 3 into a complete, function
 
 ---
 
-## 1. System Architecture
+## 1. System Architecture (WebSocket P2P + Python Echo Mode)
+
+### Mode A: Real-World WebSocket Signaling (Phone ↔ Tablet via Mac Server)
+Most real WebRTC apps (Zoom, Google Meet, LiveKit) use **WebSockets (`ws://` / `wss://`)** for signaling so two peers can push SDP offers, answers, and Trickle ICE candidates in real time:
+
+```mermaid
+sequenceDiagram
+    participant Phone as 📱 Phone Browser
+    participant WS as ⚡ Mac Signaling Gateway (WS /ws :8000)
+    participant Tablet as 📱 Tablet Browser
+
+    Phone->>WS: WS Connect + {"type": "join", "room": "voice-room-1", "peerId": "iphone-..."}
+    Tablet->>WS: WS Connect + {"type": "join", "room": "voice-room-1", "peerId": "ipad-..."}
+    WS-->>Phone: {"type": "peer-joined", "peerId": "ipad-..."}
+
+    Phone->>WS: {"type": "offer", "target": "ipad-...", "sdp": "v=0..."}
+    WS-->>Tablet: Relays Offer SDP
+    Tablet->>WS: {"type": "answer", "target": "iphone-...", "sdp": "v=0..."}
+    WS-->>Phone: Relays Answer SDP
+
+    Phone<<-->>Tablet: Trickle ICE candidates relayed over WS -> Direct UDP / TURN Media!
+```
+
+**Try Phone ↔ Tablet SDP Exchange right now** (even before completing Challenges 2–4):
+```bash
+python3 stage-01/challenge-04-webrtc-echo-server/signaling_gateway.py
+```
+
+### Mode B: Python WebRTC Audio Echo Server (HTTP `POST /offer`)
 
 ```mermaid
 sequenceDiagram
@@ -71,8 +99,9 @@ TURN (Traversal Using Relays around NAT, RFC 8656) allocates an address on a pub
 ## 3. Included Components
 
 ### A. The Signaling Gateway ([`signaling_gateway.py`](file:///Users/shreyanshgupta/learning/voice_oss/stage-01/challenge-04-webrtc-echo-server/signaling_gateway.py))
-A lightweight, zero-dependency async HTTP signaling server running on port `8000`:
-- `GET /` — Serves [`echo_test.html`](file:///Users/shreyanshgupta/learning/voice_oss/stage-01/challenge-04-webrtc-echo-server/echo_test.html).
+An async dual **HTTP + RFC 6455 WebSocket** signaling server on port `8000` (HTTP boilerplate provided; WebSocket protocol & room routing are skeleton TODOs for you to build):
+- `GET /` — Serves [`echo_test.html`](file:///Users/shreyanshgupta/learning/voice_oss/stage-01/challenge-04-webrtc-echo-server/echo_test.html) (Phone ↔ Tablet WebSocket P2P mode + Echo mode).
+- `GET /ws` — WebSocket upgrade endpoint for live room-based `join`, `offer`, `answer`, and `ice-candidate` signaling between Phone and Tablet.
 - `POST /offer` — Receives browser SDP offer JSON, negotiates through your `WebRTCAudioEchoServer`, and returns the SDP answer.
 - Full CORS support enabled for external client connections.
 
@@ -101,7 +130,16 @@ docker compose up -d coturn
 ---
 
 ## 4. Task
-Open [`webrtc_echo_server.py`](file:///Users/shreyanshgupta/learning/voice_oss/stage-01/challenge-04-webrtc-echo-server/webrtc_echo_server.py) and complete:
+
+### Part A: WebSocket Signaling Gateway ([`signaling_gateway.py`](file:///Users/shreyanshgupta/learning/voice_oss/stage-01/challenge-04-webrtc-echo-server/signaling_gateway.py))
+Implement the core RFC 6455 WebSocket handshake, framing, and room signaling relay:
+1. `compute_ws_accept_key(sec_websocket_key: str) -> str`: Compute SHA-1 + Base64 `Sec-WebSocket-Accept` key.
+2. `encode_ws_frame(payload: bytes, opcode: int = OP_TEXT) -> bytes`: Pack server-to-client WebSocket frames (including 16-bit/64-bit extended lengths for large SDPs).
+3. `_read_single_ws_frame(reader)`: Read and XOR-unmask incoming masked WebSocket frames from browsers.
+4. `SignalingGateway._register_peer(...)`: Add a peer to a room, return existing peers (`joined`), and notify others (`peer-joined`).
+5. `SignalingGateway._relay_signal(...)`: Route `offer`, `answer`, `ice-candidate`, and `bye` messages between peers in the same room.
+
+### Part B: WebRTC Echo Media Server ([`webrtc_echo_server.py`](file:///Users/shreyanshgupta/learning/voice_oss/stage-01/challenge-04-webrtc-echo-server/webrtc_echo_server.py))
 1. `handle_signaling_offer(offer_sdp: str) -> str`: Use `negotiate_sdp_answer` to produce the answer with the server's UDP port.
 2. `create_stun_success_response(transaction_id: bytes, client_ip: str, client_port: int) -> bytes`: Build the 20-byte STUN header + `XOR-MAPPED-ADDRESS` attribute.
 3. `handle_rtp_frame(raw_packet: bytes, arrival_ts: int) -> Optional[bytes]`: Ingest incoming RTP into `AdaptiveJitterBuffer` and return the ready-to-play packet packed for echo.
