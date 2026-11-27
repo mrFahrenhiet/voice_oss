@@ -10,7 +10,7 @@
 
 - Connecting → ICE protocol (NAT Traversal → STUN and TURN Servers)
     - Goal: Establishing a P2P connection.
-    - ICE (*Interactive Connectivity Establishment)* Allows 2 agents to connect without a middle server (Voice Worker and Client)
+    - ICE (*Interactive Connectivity Establishment)* Allows 2 agents to connect without a middle server (LK room and Client/Voice worker)
 - Securing the transport → DTLS ( Datagram Transport Layer Security → TLS over UDP → cryptograpic encoding for secure transport) and SRTP (Secure Realtime transport protocol)
     - Goal: Make the communication secure (Prevent man in the middle attacks → Data encryption)
     - DTLS handshake over the connection established by ICE
